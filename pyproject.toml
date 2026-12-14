@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "internet-system"
-version = "0.1.0"
+version = "0.2.0"
 description = "A System on an Agent whose planner, memory, connectors and bus run as services on a fully simulated, deterministic, offline internet (DNS, routing, NAT, TCP, HTTP)"
 readme = "README.md"
 license = { text = "MIT" }
@@ -24,12 +24,13 @@ dependencies = []
 
 [project.optional-dependencies]
 dev = ["pytest"]
+quno = ["eth-account>=0.11"]
 
 [project.scripts]
 internet-system = "internet_system.cli:main"
 
 [tool.setuptools]
-packages = ["internet_system"]
+packages = ["internet_system", "internet_system.quno"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

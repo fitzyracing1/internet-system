@@ -9,6 +9,10 @@ Everything is **simulated, offline and deterministic**. No real socket is ever o
 guard that makes any real network call raise), there are no secrets, no keys and no wallets, and the same seed gives a
 byte-identical packet trace. Pure Python 3.10+ standard library, no dependencies at all.
 
+**The one exception is the opt-in `internet_system.quno` client (see [Buying from Quno](#buying-from-quno-real-network-real-money)).**
+It is separate from the simulator, never imported by it, and talks to the real internet. With `--pay` it moves **real USDC
+from the buyer's wallet on Base**. Everything else in this repo, including every default test and the demo, is offline.
+
 It is the next one in the series: [system-on-an-agent](https://github.com/fitzyracing1/system-on-an-agent) (a system in
 an agent), header-system (a system in HTTP header lines), wifi-system (a system in raw 802.11 frames), door (a system on a
 radio wave), ai-system. This one lives on the network itself.
@@ -110,6 +114,56 @@ the raw percent-encoded path forwarded untouched, hop-by-hop headers dropped, `V
 
 `tests/test_world.py` and the demo exercise each of these end to end.
 
+## Buying from Quno (real network, real money)
+
+`internet_system/quno/` is a buyer client for [Quno](https://quno-production.up.railway.app), a real service that sells
+official and on-chain data to bots per call over [x402](https://docs.cdp.coinbase.com/x402/welcome) in USDC on Base. It is the
+real thing, not a simulation, and it is kept out of the offline core on purpose (a test checks that the core never imports it).
+
+> **WARNING: the Quno path moves real money from the buyer's wallet.** A paid call signs an EIP-3009 `transferWithAuthorization`
+> for real USDC on Base mainnet that the seller's facilitator settles on-chain. It cannot be undone. **The first paid call is
+> run by the owner of the wallet, by hand, not by an agent or a script.** Nothing in this repo has ever made a payment: every
+> test uses a throwaway key generated at run time and recorded 402 fixtures, and live checks are unpaid and read-only.
+
+What it does:
+
+1. **Discover** tools and prices from the live catalog (`GET /v1/catalog`, free). Quno has no MCP endpoint or
+   `/.well-known/x402`; the catalog is its discovery document.
+2. **Match** a buyer's need to a tool ("weather for 02740", "is 0x... a honeypot", "what do bots buy") and fill path parameters
+   (ZIP, lat/lon, address; a few city names are built in).
+3. **Quote**: request the paid route unpaid and parse the real HTTP 402 (x402 v2 `PAYMENT-REQUIRED`; the v1 body form is also understood).
+4. **Pay** (only with `--pay` plus a confirm flag): sign EIP-3009 with the buyer's key, retry once with `PAYMENT-SIGNATURE`
+   (v1: `X-PAYMENT`), read the `PAYMENT-RESPONSE` settlement.
+
+Controls, all enforced before anything is signed: a max price per call checked against the 402 amount; the 402 amount may not
+exceed the catalog price; a session budget, an optional per-bot budget and an optional call cap; only `exact` on Base in known
+USDC; the 402's resource must be on the host you asked; a kill switch (`QUNO_KILL_SWITCH=1`, a `--kill-file`, or
+`KillSwitch.engage()`) checked before the request and again before signing; a fresh random nonce per call, never reused;
+redirects are never followed and only the one Quno host is reachable. **Dry run is the default** and stops at the 402.
+An ambiguous failure after signing (5xx, or 200 without a settlement header) is counted as spent.
+
+The buyer key comes **only** from the environment variable you set at run time (`BUYER_PRIVATE_KEY`, or `--key-env NAME`).
+It is not read from a file, not stored, not logged, not in any exception, and not in `repr()`. The seller's `payTo` is taken from
+the live 402 at run time and is never written into this repo or shown by the CLI.
+
+```
+pip install -e ".[quno]"                                   # adds eth-account (signing only; discover/quote need nothing)
+
+python3 -m internet_system quno discover                    # tools and prices (free)
+python3 -m internet_system quno match "weather in Boston"
+python3 -m internet_system quno quote "weather for 02740"   # DRY RUN: shows the live 402 amount/asset/network, signs nothing
+python3 -m internet_system quno buy "weather for 02740" --bot alice --log quno.jsonl     # still a dry run
+# REAL MONEY, owner only (the owner exports the key in their own shell first):
+python3 -m internet_system quno buy "weather for 02740" --bot alice --log quno.jsonl --max-price 0.005 --budget 0.01         --pay --i-understand-this-spends-real-usdc
+python3 -m internet_system quno stats --log quno.jsonl      # who bought what, spend per bot, most bought, highest paid
+```
+
+Activity and stats come from the JSONL log: spend per bot, who bought what, most-bought tools and highest-paid tools.
+Quotes and refusals are logged too but never counted as spend. Library use: `QunoClient(base, policy=Policy(...), signer=BuyerSigner.from_env())`.
+
+Live checks (unpaid, read-only, they fail if a request carries a payment header): `QUNO_LIVE=1 python -m pytest live_tests -q`.
+They are not part of the default run.
+
 ## Honest limits
 
 * **It is a model.** Timings, queues and loss are plausible, not measured against real routers. TCP has a fixed window (no slow start or
@@ -121,6 +175,13 @@ the raw percent-encoded path forwarded untouched, hop-by-hop headers dropped, `V
 * **State is in memory.** Facts and files live in the service objects for the life of the world; nothing is persisted.
 * **The planner is rule-based.** Like System on an Agent's default planner: deterministic, no language model.
 * **One thread, cooperative.** Concurrency is many futures interleaved by the event loop, not parallelism.
+* **The simulator and the Quno client are different worlds.** The simulated internet has no TLS, no wallets and no money; the
+  Quno client is real HTTPS and real USDC. Quno's answers are real data, so only the recorded 402 fixtures are deterministic.
+* **Quno path limits.** One seller, GET routes only, x402 `exact` on Base USDC only. The signature format follows the x402 spec
+  (v2 `PAYMENT-SIGNATURE`, EIP-3009) and is checked in tests by recovering the signer, but **no paid call has been made yet**, so
+  acceptance by Quno's facilitator is unproven until the owner's first purchase. Spend limits are enforced in this client only: the
+  wallet's own balance is the real backstop. Settlement is not confirmed on-chain by this client; it trusts the seller's
+  `PAYMENT-RESPONSE`.
 * A node that is "down" behaves like an unplugged neighbour: the router that would have delivered to it answers host-unreachable.
   Use loss=1.0 on a segment for a true black hole.
 
@@ -171,20 +232,27 @@ internet_system/web.py        HTTP/1.1 parser, server, router, client
 internet_system/services.py   planner, bus (+ hooks), memory + skills, io, static site
 internet_system/world.py      the standard topology and build_world()
 internet_system/offline.py    guard that makes any real socket call raise
+internet_system/quno/         OPT-IN real client for Quno: x402.py (402 + EIP-3009 pieces), catalog.py (discover + match), policy.py
+                              (caps, budgets, kill switch), client.py, signer.py (key from env only), ledger.py (activity + stats),
+                              transport.py (the only module that opens a socket), cli.py
 internet_system/cli.py demo.py
-tests/                        unittest suite (also runs under pytest)
+tests/                        unittest suite (also runs under pytest); tests/fixtures/ = recorded Quno catalog + 402s (payTo replaced)
+live_tests/                   opt-in, unpaid, read-only checks against the live Quno (QUNO_LIVE=1)
 ```
 
 ## Tests
 
-408 tests (`python3 -m unittest` or `pytest`): the event loop and futures; packet, segment, routing, ICMP, ACL, NAT and
+589 tests with the signing extra installed (573 run and 16 skip without it; `python3 -m unittest` or `pytest`): 408 for the simulator and its tooling covering the event loop and futures; packet, segment, routing, ICMP, ACL, NAT and
 convergence behaviour; TCP under loss, jitter, duplication and reordering (integrity checked byte for byte, several seeds), handshakes,
 refusals, resets, timeouts and closes; DNS zone files, wire messages, every authoritative answer type, referrals, glueless
 delegation, caching, TTL expiry, CNAME loops and lossy retries; the HTTP parser (every split point, one byte at a time, smuggling and
 size limits), server, router and client (redirects, timeouts, keep-alive, pipelining); each service; the bus and its hooks;
 the whole world (firewall, NAT, failover, partitions, black holes, 12 concurrent clients, big files, determinism); the CLI;
-static checks that no module imports real networking, anything outside the standard library, or anything secret-shaped; and the
-demo itself.
+static checks that no core module imports real networking, anything outside the standard library, or anything secret-shaped; and the
+demo itself. The other 181 cover the Quno client: x402 parsing against recorded real 402s (v2 and v1), EIP-3009 signatures verified
+by recovering the signer from a throwaway runtime key, price caps, budgets, kill switch, dry run, failure handling, the activity stats,
+the CLI (including that a key never reaches any output), transport restrictions, and static checks that only `quno/transport.py`
+opens sockets and that no key-shaped literal or seller wallet address is in the repo.
 
 ## License
 
