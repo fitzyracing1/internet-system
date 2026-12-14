@@ -1,0 +1,81 @@
+{
+ "weather_zip": {
+  "status": 402,
+  "url": "https://quno-production.up.railway.app/v1/weather/zip/02740",
+  "payment_required": {
+   "x402Version": 2,
+   "error": "Payment required",
+   "resource": {
+    "url": "https://quno-production.up.railway.app/v1/weather/zip/02740",
+    "description": "Cached NOAA NWS forecast, next-24h hourly slice and latest KEWB observation for ZIP 02740 (New Bedford, MA), located via the Census 2025 ZCTA point. JSON with c",
+    "mimeType": "application/json",
+    "serviceName": "Quno",
+    "tags": [
+     "weather",
+     "nws",
+     "noaa",
+     "forecast",
+     "new-bedford"
+    ]
+   },
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "amount": "4000",
+     "payTo": "0x2222222222222222222222222222222222222222",
+     "maxTimeoutSeconds": 300,
+     "extra": {
+      "name": "USD Coin",
+      "version": "2"
+     }
+    }
+   ]
+  },
+  "body": {
+   "error": "Payment required"
+  }
+ },
+ "token_risk": {
+  "status": 402,
+  "url": "https://quno-production.up.railway.app/v1/token/base/0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913/risk",
+  "payment_required": {
+   "x402Version": 2,
+   "error": "Payment required",
+   "resource": {
+    "url": "https://quno-production.up.railway.app/v1/token/base/0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913/risk",
+    "description": "Token safety check, honeypot check, rug pull risk and scam token screen for any Base ERC-20. Facts only, no AI opinion. Sources: on-chain Base RPC, Sourcify and",
+    "mimeType": "application/json",
+    "serviceName": "Quno",
+    "tags": [
+     "token",
+     "security",
+     "honeypot",
+     "rugpull",
+     "scam",
+     "base",
+     "erc20",
+     "risk"
+    ]
+   },
+   "accepts": [
+    {
+     "scheme": "exact",
+     "network": "eip155:8453",
+     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+     "amount": "5000",
+     "payTo": "0x2222222222222222222222222222222222222222",
+     "maxTimeoutSeconds": 300,
+     "extra": {
+      "name": "USD Coin",
+      "version": "2"
+     }
+    }
+   ]
+  },
+  "body": {
+   "error": "Payment required"
+  }
+ }
+}

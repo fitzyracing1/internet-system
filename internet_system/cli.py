@@ -131,6 +131,12 @@ def cmd_demo(a) -> int:
 
 
 def main(argv: Optional[list[str]] = None) -> int:
+    raw = sys.argv[1:] if argv is None else list(argv)
+    if raw and raw[0] == "quno":
+        # The Quno buyer client talks to the REAL internet (and can spend real USDC), so it
+        # runs outside the offline guard and is imported only on this command.
+        from .quno.cli import main as quno_main
+        return quno_main(raw[1:])
     ap = argparse.ArgumentParser(prog="internet-system", description=__doc__)
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--loss", type=float, default=0.0, help="packet loss probability on the core links (0..1)")
@@ -155,6 +161,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     p.set_defaults(fn=cmd_get)
     p = sub.add_parser("topology")
     p.set_defaults(fn=cmd_topology)
+    sub.add_parser("quno", help="REAL network: Quno buyer client (discover/match/quote/buy/stats); see README")
     p = sub.add_parser("demo")
     p.add_argument("--outdir")
     p.set_defaults(fn=cmd_demo)

@@ -1,0 +1,126 @@
+{
+ "service": "quno",
+ "about": "Cached, repackaged official open data. Paid routes use x402 (exact scheme, USDC).",
+ "payment": {
+  "protocol": "x402",
+  "scheme": "exact",
+  "asset": "USDC",
+  "network": "eip155:8453",
+  "pay_to": "0x2222222222222222222222222222222222222222",
+  "facilitator": "https://api.cdp.coinbase.com/platform/v2/x402"
+ },
+ "routes": [
+  {
+   "method": "GET",
+   "path": "/health",
+   "price": "$0",
+   "description": ""
+  },
+  {
+   "method": "GET",
+   "path": "/v1/catalog",
+   "price": "$0",
+   "description": ""
+  },
+  {
+   "method": "GET",
+   "path": "/v1/activity",
+   "price": "$0",
+   "description": "Public activity feed: recent calls (route, outcome, price, shortened payer) and on-chain USDC payments to the payTo wallet. Query: limit, before, onchain_limit,"
+  },
+  {
+   "method": "GET",
+   "path": "/v1/activity/buyers",
+   "price": "$0",
+   "description": "Public buyer insights: wallets (shortened) that paid Quno, what they buy most, highest price paid, currently-buying flag, 402 demand by route, and a market-wide"
+  },
+  {
+   "method": "GET",
+   "path": "/v1/weather/zip/02740",
+   "price": "$0.004",
+   "description": "Cached NOAA NWS forecast, next-24h hourly slice and latest KEWB observation for ZIP 02740 (New Bedford, MA), located via the Census 2025 ZCTA point. JSON with c"
+  },
+  {
+   "method": "GET",
+   "path": "/v1/nasa/donki",
+   "price": "$0.005",
+   "description": "Latest NASA DONKI space-weather notifications snapshot (CME, radiation belt, reports) with message type counts, issue times and links to CCMC. JSON."
+  },
+  {
+   "method": "GET",
+   "path": "/v1/satnogs/cubesats",
+   "price": "$0.005",
+   "description": "SatNOGS DB CubeSat subset: in-orbit CubeSats with NORAD ids and status, plus catalog status counts. Data CC BY-SA 4.0, Libre Space Foundation / SatNOGS contribu"
+  },
+  {
+   "method": "GET",
+   "path": "/v1/github/mine",
+   "price": "$0.01",
+   "description": "First-party aggregate public stats for repositories owned by fitzyracing1 and Earthenware-Computer: per-repo stars, forks, open issues, open PRs, watchers and a"
+  },
+  {
+   "method": "GET",
+   "path": "/v1/snapshot/latest",
+   "price": "$0.01",
+   "description": "Combined latest Quno snapshot: ZIP 02740 NWS weather, NASA DONKI notifications, first-party GitHub stats, and a separately tagged CC BY-SA 4.0 SatNOGS CubeSat s"
+  },
+  {
+   "method": "GET",
+   "path": "/v1/x402/market/summary",
+   "price": "$0.01",
+   "description": "What bots buy across the whole x402 market: full CDP Bazaar crawl (~40k paid resources) with total services, price percentiles, network and scheme split, catego"
+  },
+  {
+   "method": "GET",
+   "path": "/v1/x402/market/top",
+   "price": "$0.01",
+   "description": "Top x402 services by purchases: top 25 resources by 30-day calls, unique payers and estimated volume, top hosts, and top Base payTo wallets by 24h on-chain USDC"
+  },
+  {
+   "method": "GET",
+   "path": "/v1/weather/zip/{zip}",
+   "price": "$0.004",
+   "description": "NOAA NWS forecast, next-24h hourly slice and latest observation for any US 5-digit ZIP, located via the committed Census 2025 ZCTA internal point. Unknown ZIPs ",
+   "path_params": {
+    "zip": "US 5-digit ZIP (Census 2025 ZCTA). Unknown ZIPs 404 before payment."
+   },
+   "errors_before_payment": {
+    "400": "malformed ZIP",
+    "404": "ZIP not in Census 2025 ZCTA table"
+   },
+   "cache_seconds": 600
+  },
+  {
+   "method": "GET",
+   "path": "/v1/weather/point/{lat},{lon}",
+   "price": "$0.004",
+   "description": "Worldwide point forecast from the Norwegian Meteorological Institute (MET Norway) Locationforecast 2.0: current conditions, next-24h hourly and a multi-day outl",
+   "path_params": {
+    "lat,lon": "WGS84 decimal degrees, comma-separated (e.g. 38.72,-9.14)"
+   },
+   "errors_before_payment": {
+    "400": "malformed or out-of-range coordinates"
+   },
+   "cache_seconds": 600
+  },
+  {
+   "method": "GET",
+   "path": "/v1/token/base/{address}/risk",
+   "price": "$0.005",
+   "description": "Token safety check, honeypot check, rug pull risk and scam token screen for any Base ERC-20. Facts only, no AI opinion. Sources: on-chain Base RPC, Sourcify and",
+   "path_params": {
+    "address": "Base ERC-20 contract address, 0x + 40 hex"
+   },
+   "errors_before_payment": {
+    "400": "malformed address",
+    "404": "no contract code on Base"
+   },
+   "cache_seconds": 300
+  }
+ ],
+ "not_offered": [
+  "heatgate telemetry",
+  "SAM.gov (held)",
+  "NASA APOD image files"
+ ]
+}
